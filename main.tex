@@ -1,0 +1,133 @@
+% CVPR 2027 Paper Template; see https://github.com/cvpr-org/author-kit
+% Adapted for the CS381V (Visual Recognition) final project report.
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+%%%%%%%%% PAPER TYPE
+% \usepackage{cvpr}              % camera-ready (no line numbers)
+% \usepackage[review]{cvpr}      % review version (anonymous, line numbers)
+\usepackage[pagenumbers]{cvpr}   % class report: show authors + page numbers
+\usepackage{booktabs}
+
+\input{preamble}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\def\confName{CVPR}
+\def\confYear{2027}
+
+%%%%%%%%% TITLE - PLEASE UPDATE
+\title{Watch and Learn}
+
+%%%%%%%%% AUTHORS - PLEASE UPDATE
+\author{Surya Sunkari\\
+The University of Texas at Austin\\
+{\tt\small suryasunkari@utexas.edu}
+\and
+Praveen Mogan\\
+The University of Texas at Austin\\
+{\tt\small pmogan77@utexas.edu}
+\and
+Youssef Gehad\\
+The University of Texas at Austin\\
+{\tt\small yag1@utexas.edu}
+\and
+Harshal Bharatia\\
+The University of Texas at Austin\\
+{\tt\small harshal.bharatia@utexas.edu}
+}
+
+\begin{document}
+\maketitle
+
+%%%%%%%%% ABSTRACT (~150-200 words)
+% Summarize the problem, the main idea of the project, and the primary
+% result or takeaway.
+\begin{abstract}
+This project investigates the feasibility of generating multi-step instructional cooking videos personalized to a user's environment, available equipment, and desired recipe. We propose a two-stage pipeline combining a vision-language model (VLM) with pretrained video generation models. Given an image of the user's initial cooking environment and textual context specifying the recipe and available equipment, a VLM generates a granular, ordered sequence of cooking instructions. A video generation model then produces a short clip demonstration for each step, conditioned on the corresponding textual instruction and either the initial scene or the previously generated clip. Our primary research objective is to assess whether a state-of-the-art video generation model can perform this task out of the box and whether alignment with human preferences can improve its performance. To investigate this, we evaluate an open-source video generation model along the axises of visual quality, adherence to instructions, and physical realism. We subsequently explore preference-based fine-tuning to improve the instructional effectiveness of the model.
+\textbf{[Insert: primary result or takeaway]}
+\end{abstract}
+
+%%%%%%%%% BACKGROUND AND RELATED WORK (~0.5 page)
+% Give the background needed to understand the project and position it
+% relative to the most relevant prior work. Synthesize the main approaches
+% rather than listing papers; explain how this project relates to them.
+\section{Background and Related Work}
+\label{sec:related}
+Recent advances in visual artificial intelligence have brought the prospect of personalized visual assistance closer to reality. Improvements in vision-language models, generative video models, and wearable hardware, such as smart glasses, have created new opportunities for AI systems to provide context-aware guidance tailored to individual users and their environments. One promising application is instructional video generation, where visual demonstrations can help users understand and execute complex, multi-step tasks.
+
+Prior work has explored several approaches to representing and visualizing procedural instructions. RECIPE \cite{seminara2026recipeproceduralplanninggrounding} investigates scene-conditioned procedural instructions in textual form, while ShowHowTo \cite{souček2025showhowtogeneratingsceneconditionedstepbystep} extends this direction to visual demonstrations by generating sequences of instructional images grounded in an initial scene. Although these approaches capture step-by-step task progression, they do not generate continuous motion demonstrations for each step. Alternatively, Stitch-a-Demo \cite{wu2026stitchademovideodemonstrationsmultistep} constructs coherent multi-step video demonstrations by retrieving and assembling existing footage, but cannot generate novel actions grounded in a user's specific environment. Recent video generation models, such as LTX-2 \cite{hacohen2026ltx2efficientjointaudiovisual}, offer image conditioning and video extension capabilities that could help bridge this gap. Furthermore, preference-alignment methods, such as the Direct Preference Optimization (DPO) based \cite{rafailov2023dpo} approach presented in "Improving Video Generation with Human Feedback" \cite{liu2025improvingvideogenerationhuman}, offer a potential means to improve the instructional quality of video generation.
+
+Building on these directions, our project investigates the feasibility of generating multi-step instructional videos grounded in a user's environment, with cooking as the target procedural domain. We further explore whether human preference alignment can improve the quality and effectiveness of these demonstrations along the three axes of visual quality, step accuracy, and motion quality.
+
+%%%%%%%%% TECHNICAL APPROACH (~1 page)
+% Explain the representations, models, algorithms, and ideas explored.
+% State inputs, outputs, and key assumptions. Describe existing techniques
+% used and any modifications or new ideas. Enough detail for another
+% student to reproduce the main procedure.
+\section{Technical Approach}
+\label{sec:approach}
+
+Our approach consists of a two-stage pipeline for generating multi-step instructional cooking videos grounded in a user's environment, followed by a preference-based fine-tuning procedure to improve the quality of generation. The pipeline takes as input an initial visual observation of the cooking environment, a desired recipe, and textual constraints specifying available ingredients and equipment. We assume that the initial observation sufficiently captures the relevant environment and that the requested recipe can be decomposed into a sequence of executable steps using the available resources. The output is an ordered sequence of short clips, each demonstrating a corresponding cooking instruction while maintaining visual continuity with preceding steps.
+
+In the first stage, we use a VLM to convert the user's input into a granular, ordered sequence of textual cooking instructions. The VLM is conditioned on the initial scene, desired recipe, and available equipment and ingredients, and is prompted to produce steps sufficiently specific to be demonstrated in individual clips. This decomposition serves as an intermediate representation of the cooking procedure, separating high-level task planning from visual demonstration generation.
+
+In the second stage, we use pretrained video generation models to synthesize a short clip for each instruction \footnote{We use ``clip'' to refer to the generated video segment corresponding to a single recipe instruction, and ``video'' to refer to the complete sequence of concatenated clips.}. For the first step, the generator is conditioned on the final 33 frames of the initial scene and the corresponding textual instruction. For each subsequent step, the final 33 frames of the previously generated clip serve as the visual conditioning input, alongside the next textual instruction. This autoregressive procedure continues until all instructional steps have been demonstrated. Conditioning on preceding frames is intended to preserve the appearance of the user's environment, maintain continuity across steps, and reflect changes introduced by earlier actions.
+
+To investigate whether preference alignment can improve instructional quality, we additionally fine-tune the open-source video generators using a DPO-style approach. We construct preference pairs by generating four candidate clips for each instruction and visual conditioning input, then evaluating them using a reward model that produces three scores: visual quality, step accuracy, and motion quality. Each score is independently standardized using the mean and standard deviation of its corresponding reward dimension, and the resulting normalized scores are summed to obtain a single aggregate reward score for each clip.
+
+Higher- and lower-scoring candidates form preferred and dispreferred pairs, respectively, provided that the difference in their scores exceeds a fixed margin. This filtering aims to retain pairs with sufficiently distinguishable quality differences. The resulting preference pairs are used for DPO-based fine-tuning, encouraging the models to favor outputs that better satisfy the reward criteria.
+
+Our approach integrates VLM-based task decomposition, image-conditioned video generation, video extension, and preference optimization into a unified pipeline for personalized instructional video synthesis. A central design choice is to propagate the generated visual state between successive instructions rather than generating each demonstration independently, to maintain contextual grounding throughout the evolving cooking process.
+
+\section{Experimental Results and Analysis}
+\label{sec:results}
+
+To evaluate both the out-of-the-box performance of pretrained video generation models and the effectiveness of preference-based fine-tuning, we conducted experiments using a current state-of-the-art open-source model: LTX-2.5. We evaluated the model with \textbf{four configurations*}: (1) pretrained baseline, (2) pretrained best-of-four, (3) preference-tuned baseline, and (4) preference-tuned best-of-four. All experiment configurations were evaluated on the same held-out cooking scenarios, which were excluded from the DPO training data generation process.
+
+In the baseline experiment, we generated a single clip for each textual instruction to assess the model's ability to produce coherent, multi-step demonstrations without additional optimization. The first step was conditioned on the final 33 frames of the initial scene, while each subsequent step was conditioned on the final 33 frames of the previously generated clip. This process was repeated until all instructional steps were completed. In the best-of-four experiment, we instead generated four candidate clips per step and selected the highest-scoring candidate using VideoReward \cite{liu2025improvingvideogenerationhuman}. The selected clip was then used to condition the next step. This experiment evaluated whether inference-time candidate selection could improve generation quality without modifying the model's parameters. The procedure also closely resembled our DPO training data generation pipeline, except that no preference pairs were constructed. To evaluate the effectiveness of preference alignment, we repeated both experiments using the DPO-fine-tuned models.
+
+To compare performance across configurations, we first computed a video-level VideoReward score by averaging the scores of its constituent clips. We then averaged these video-level scores across all generated videos for each configuration to obtain an aggregate performance measure. Additionally, we employed a \textbf{VLM-as-a-judge*} evaluation using a rubric based on three criteria: visual quality, adherence to textual instructions, and physical realism. This provided a complementary assessment of instructional quality beyond VideoReward's aggregate scores.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Mean VideoReward Scores Across Experimental Configurations}
+    \label{tab:results}
+    \begin{tabular}{lc}
+        \toprule
+        Configuration & Mean VideoReward Score \\
+        \midrule
+        Pretrained LTX-2.5 (Baseline)  & X $\pm$ SD \\
+        Pretrained LTX-2.5 (Best-of-4) & X $\pm$ SD \\
+        Fine-tuned LTX-2.5 (Baseline)  & X $\pm$ SD \\
+        Fine-tuned LTX-2.5 (Best-of-4) & X $\pm$ SD \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{[Insert: what the results tell you. Include appropriate comparisons, ablations, quantitative results, and/or qualitative examples where relevant.]}
+
+Our experimental pipeline used Claude \cite{anthropic2025claude} for textual instruction generation, LTX-2.5 for video generation, VideoReward \cite{liu2025improvingvideogenerationhuman} for candidate scoring, and Google Gemini \cite{gemini2023} as the \textbf{VLM-as-a-judge*}. We used CaptainCook4D \cite{peddi2024captaincook4ddatasetunderstandingerrors}, an egocentric cooking video dataset containing more than 20 recipes derived from wikiHow, as the source of cooking scenarios.
+
+\textbf{[Insert: The most important part is your analysis: do not simply report what happened. Explain what conclusions you draw from the results, what worked or failed, and why you think the outcomes occurred.]}
+
+
+\section{Conclusions and Future Work}
+\label{sec:conclusion}
+
+\textbf{[Insert: Summarize the main finding of the project. What did you learn? What remains unresolved? If you continued the project, what would be the most important next experiment or research direction?]}
+
+
+\section*{Team Roles}
+
+All team members contributed equally to project planning, discussions, and overall decision-making. The implementation workload was divided among team members based on their primary responsibilities. Surya was primarily responsible for generating textual steps, setting up and maintaining the codebase, and integrating video generation components into a cohesive end-to-end pipeline. Praveen focused on working with video generation models, DPO training, and clip scoring via VideoReward. Youssef led data aggregation, assisted with video generation models, and took primary responsibility for preparing the project report, project studio, and presentation. Harshall implemented scoring generated clips via \textbf{VLM-as-a-judge}*
+
+
+\newpage
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
+}
+
+\end{document}
