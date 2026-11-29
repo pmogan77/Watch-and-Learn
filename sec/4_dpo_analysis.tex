@@ -1,0 +1,16 @@
+% Why DPO fine-tuning did not help. Goes under \section{Experimental Results and Analysis}.
+% Figures: held-out eval over 176 steps from 6 recordings; ± is the SD across the 6 per-recording means;
+% CIs are recording-level bootstrap (10,000 resamples).
+
+\subsection{Why DPO Fine-tuning Did Not Help}
+\label{sec:why_dpo}
+
+On the six held-out recordings, the DPO fine-tuned model scored no better than the pretrained model: $-2.32 \pm 0.53$ versus $-2.33 \pm 0.58$ with a single clip per step, and $-1.86 \pm 0.50$ versus $-1.76 \pm 0.66$ with best-of-four selection (difference $-0.09$, 95\% CI $[-0.27, +0.14]$; $\pm$ is the standard deviation across the six per-recording means). Best-of-four selection, by contrast, raised the pretrained model's score by $+0.56$ (95\% CI $[+0.42, +0.75]$) without changing any weights. We see three signs that our DPO training signal was too weak to change the model.
+
+\textbf{The weights barely moved.} After training on 1,200 preference pairs from 17 training recordings, the LoRA update changed the weights by only 0.06\% ($\lVert \Delta W \rVert / \lVert W \rVert$), and the update grew roughly like a random walk rather than in a consistent direction.
+
+\textbf{The loss stayed near chance.} The DPO loss started at $\ln 2 \approx 0.69$, the value for a model with no preference, and had only fallen to 0.64 when training stopped after 200 updates, while it was still decreasing.
+
+\textbf{The preference pairs mostly rewarded text match.} 74\% of the score gap between chosen and rejected clips came from the text-alignment term, and in one of every four pairs the chosen clip actually had lower visual quality. The model was therefore not consistently pushed toward better-looking or more realistic clips.
+
+Together, these results suggest that DPO would need a stronger and longer update, and preference pairs that reflect visual quality and realism as well as instruction match, before it could improve generation. Best-of-four selection remains the more reliable way to improve output quality with our current reward signal.
