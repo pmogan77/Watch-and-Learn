@@ -1,6 +1,7 @@
 % Appendix: supporting figures.
 % Add \input{sec/appendix} right before \end{document} in main.tex (after the references).
-% Needs fig/appendix_pipeline.png, fig/appendix_scores.png and fig/appendix_frames_tofu.png in the project.
+% Needs fig/appendix_pipeline.png, fig/appendix_overall.png, fig/appendix_subscores.png
+% and fig/appendix_frames_tofu.png in the project.
 % Numbers: held-out eval, 176 steps from 6 recordings; ± is the SD across the 6 per-recording means.
 
 \clearpage
@@ -8,7 +9,7 @@
 \section{Additional Figures}
 \label{sec:appendix}
 
-This appendix collects figures that support our results and the analysis in \cref{sec:why_dpo}. \Cref{fig:appendix_pipeline} summarizes the generation pipeline and the DPO fine-tuning loop. \Cref{fig:appendix_scores} breaks the held-out scores down by sub-score, and \cref{fig:appendix_frames} shows one generated step frame by frame.
+This appendix collects figures that support our results and the analysis in \cref{sec:why_dpo}. \Cref{fig:appendix_pipeline} summarizes the generation pipeline and the DPO fine-tuning loop. \Cref{fig:appendix_overall,fig:appendix_subscores} break down the held-out scores overall and by sub-score, and \cref{fig:appendix_frames} shows one generated step frame by frame.
 
 \begin{figure*}[t]
     \centering
@@ -17,12 +18,19 @@ This appendix collects figures that support our results and the analysis in \cre
     \label{fig:appendix_pipeline}
 \end{figure*}
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
-    \includegraphics[width=0.85\linewidth]{fig/appendix_scores.png}
-    \caption{Held-out scores of the pretrained and DPO fine-tuned models, overall and for each sub-score (the overall score is the sum of the three normalized sub-scores). Hatched bars: one clip per step with no selection (baseline). Solid bars: the best of four clips per step, chosen by the overall score. Bars show the mean over 176 steps from the six held-out recordings, and error bars show $\pm$ one standard deviation across the six per-recording means. The two models are within noise of each other, while best-of-four selection raises the overall score for both, mostly through text alignment.}
-    \label{fig:appendix_scores}
-\end{figure*}
+    \includegraphics[width=\linewidth]{fig/appendix_overall.png}
+    \caption{Held-out overall score of the pretrained and DPO fine-tuned models. Hatched bars: one clip per step with no selection (baseline). Solid bars: the best of four clips per step, chosen by the overall score. Bars show the mean over 176 steps from the six held-out recordings, and error bars show $\pm$ one standard deviation across the six per-recording means. Best-of-four selection raises the score for both models, while the two models are within noise of each other.}
+    \label{fig:appendix_overall}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig/appendix_subscores.png}
+    \caption{Held-out sub-scores with best-of-four selection (the overall score is the sum of the three normalized sub-scores). The two models score about the same on every sub-score: the fine-tuned model is marginally higher on visual and motion quality and lower on text alignment, and every difference is well within the spread across recordings. Error bars show $\pm$ one standard deviation across the six per-recording means.}
+    \label{fig:appendix_subscores}
+\end{figure}
 
 \begin{figure*}[t]
     \centering
