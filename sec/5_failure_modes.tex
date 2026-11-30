@@ -1,0 +1,6 @@
+% Short qualitative failure analysis for the core paper (details in the appendix).
+% Add \input{sec/5_failure_modes} right after \input{sec/4_dpo_analysis} in main.tex.
+\subsection{Qualitative Failure Modes}
+\label{sec:failure_modes}
+
+We labeled five sampled frames from each of the 704 held-out clips (176 steps in four settings) by failure type; \cref{sec:appendix_failures} gives the method, rates, and examples. The most common failures are steps that are not carried out (30\% of clips) and objects that vanish, duplicate, or change count (28\%), and because each clip continues from the previous one, these errors persist over later steps while the kitchen drifts from the real scene in 23 of 24 runs (\cref{fig:appendix_failure_seq,fig:appendix_failures}). Best-of-four selection raises the share of correctly executed steps from 61\% to 68--70\%, whereas DPO fine-tuning changes it little (\cref{tab:appendix_failures}).

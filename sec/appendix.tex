@@ -1,15 +1,17 @@
-% Appendix: supporting figures.
+% Appendix: supporting figures and the qualitative failure analysis.
 % Add \input{sec/appendix} right before \end{document} in main.tex (after the references).
-% Needs fig/appendix_pipeline.png, fig/appendix_overall.png, fig/appendix_subscores.png
-% and fig/appendix_frames_tofu.png in the project.
+% Needs fig/appendix_pipeline.png, fig/appendix_overall.png, fig/appendix_subscores.png,
+% fig/appendix_frames_tofu.png, fig/appendix_success_seq.png, fig/appendix_failure_seq.png,
+% fig/appendix_bo4_vs_1.png and fig/appendix_failures.png in the project.
 % Numbers: held-out eval, 176 steps from 6 recordings; ± is the SD across the 6 per-recording means.
+% Failure rates: 704 clips (176 steps x 4 settings), 5 sampled frames per clip.
 
 \clearpage
 \appendix
 \section{Additional Figures}
 \label{sec:appendix}
 
-This appendix collects figures that support our results and the analysis in \cref{sec:why_dpo}. \Cref{fig:appendix_pipeline} summarizes the generation pipeline and the DPO fine-tuning loop. \Cref{fig:appendix_overall,fig:appendix_subscores} break down the held-out scores overall and by sub-score, and \cref{fig:appendix_frames} shows one generated step frame by frame.
+This appendix collects figures that support our results and the analysis in \cref{sec:why_dpo}. \Cref{fig:appendix_pipeline} summarizes the generation pipeline and the DPO fine-tuning loop. \Cref{fig:appendix_overall,fig:appendix_subscores} break down the held-out scores overall and by sub-score, and \cref{fig:appendix_frames} shows one generated step frame by frame. \Cref{sec:appendix_failures} analyzes what goes wrong in the generated videos.
 
 \begin{figure*}[t]
     \centering
@@ -37,4 +39,76 @@ This appendix collects figures that support our results and the analysis in \cre
     \includegraphics[width=\linewidth]{fig/appendix_frames_tofu.png}
     \caption{Before and after one held-out step: ``Pick up the yellow knife and cut the tofu block lengthwise into two long strips.'' Left: the last real input frame, the same for both rows. Middle and right: frames at 4\,s and at the end (8\,s) of the best-of-four clip from the pretrained model (top) and the DPO fine-tuned model (bottom). Both clips cut the block into strips, but neither is physically faithful: the strips are longer than the original block, the pretrained clip's knife blade bends, and the fine-tuned clip leaves more than the two strips asked for. Both models carry out the instruction and their clips look much alike, which matches our finding that DPO fine-tuning changed the model very little.}
     \label{fig:appendix_frames}
+\end{figure*}
+
+\section{Qualitative Failure Analysis}
+\label{sec:appendix_failures}
+
+\paragraph{Method.} For every held-out step we sampled five frames (at 0, 1, 3, 5, and 8\,s) from the clip of each of the four settings: the pretrained and the DPO fine-tuned model, each with one clip per step or the best of four. This gives 704 clips (176 steps $\times$ 4 settings). A vision-language model labeled each clip with the failure types below, and we checked every example shown in the figures. A clip counts as carried out when the instructed action plausibly happens and no major failure is visible. Kitchen drift was judged once per run from the last frame of every step. Because only five frames per clip are inspected, short-lived errors can be missed, so the rates in \cref{tab:appendix_failures} are approximate. The failure types are:
+\begin{itemize}
+    \item \textbf{Instruction not followed:} the action does not happen, uses the wrong object, or ends in a state that contradicts the instruction.
+    \item \textbf{Object permanence:} an object vanishes, appears from nowhere, duplicates, changes count, or turns into another object.
+    \item \textbf{Hand--object contact:} a physically wrong interaction, such as cutting on the wrong surface, objects moving without being touched, objects passing through each other, or deformed hands.
+    \item \textbf{Continuity break:} a jump or cut inside a clip, or a clip whose start does not continue the previous step.
+    \item \textbf{Visual artifact:} heavy blur, warping, haze, or overlays.
+\end{itemize}
+
+\begin{table}[t]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lcccc}
+        \toprule
+        & \multicolumn{2}{c}{Pretrained} & \multicolumn{2}{c}{DPO fine-tuned} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+        & 1 clip & Best of 4 & 1 clip & Best of 4 \\
+        \midrule
+        Step carried out & 61 & 68 & 61 & 70 \\
+        Major failure & 28 & 22 & 29 & 20 \\
+        \midrule
+        Instruction not followed & 38 & 24 & 31 & 28 \\
+        Object permanence & 32 & 30 & 27 & 23 \\
+        Visual artifact & 6 & 7 & 11 & 11 \\
+        Continuity break & 7 & 7 & 10 & 8 \\
+        Hand--object contact & 6 & 5 & 6 & 7 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Share of held-out clips (\%) with each outcome, out of 176 clips per setting. A clip can have several failure types. Kitchen drift is judged per run and is not included: 23 of the 24 runs drift moderately or severely from the real kitchen.}
+    \label{tab:appendix_failures}
+\end{table}
+
+\paragraph{What goes wrong.} Object permanence and instruction failures dominate. Objects that leave the hand or the frame are the hardest to keep track of: shredded cheese moves from a mug into the fridge door bin (\cref{fig:appendix_failures}, first row), a jelly-covered tortilla disappears just before it should be rolled in three of the four runs of one recipe, and counts drift, so a tofu block meant to become six cubes ends as nine (second row). Instruction failures cluster in steps that need an object carried out of the frame or a stove control used. In one recording, 9 of the 12 clips that should carry an object out of the frame fail, and in another no run ever slides the pan to the back burner. Fine manipulation such as slicing, dicing, and pouring usually looks convincing (\cref{fig:appendix_success_seq}), but contact is sometimes physically impossible: a cutting board ends up inside a pan, an onion is cut on a laptop trackpad, and a blender jar fills with puree while the tomato chunks stay on the board (third and fourth rows).
+
+\paragraph{Errors accumulate.} Each clip is conditioned on the last 33 frames of the previous one, so an error is inherited by every later step. In \cref{fig:appendix_failure_seq} the tortilla is lost at step 13, the following slicing steps act on an empty board, and finished pinwheels appear at step 30 without any cut. The scene drifts in the same way. Step 1 usually leaves the real camera view within one to three seconds as the model re-frames toward the scene that the instruction describes, later clips swap counters, stoves, and sinks or cut to a different kitchen (\cref{fig:appendix_failures}, last row), and the frames darken: the brightness of the last frame falls in 19 of 24 runs, with a median drop of 22\% from the first three steps to the last three.
+
+\paragraph{One clip versus best of four.} Best-of-four selection raises the share of steps carried out from 61\% to 68\% for the pretrained model and from 61\% to 70\% for the fine-tuned model, and it lowers the share of major failures from 28--29\% to 20--22\%. Step 1 gives a controlled comparison, because the one-clip run's first clip is the first of the four candidates, generated from the same real input (\cref{fig:appendix_bo4_vs_1}). Selection does not always help: in one recording it kept that same first candidate for both models, and in another the selected step-1 clips are more warped in their first second. It also cannot prevent drift, because the reward scores each clip on its own rather than its consistency with earlier steps.
+
+\paragraph{Pretrained versus DPO fine-tuned.} The two models fail in the same ways and at about the same rates (61\% vs.\ 61\% of steps carried out with one clip, 68\% vs.\ 70\% with best of four), and these differences are small next to the spread across recordings (7 to 21 percentage points, one standard deviation). With the same seed and input, the two models' step-1 clips are much closer to each other than two seeds of the same model are (mean absolute pixel difference of the last frame 5--30 vs.\ 40--79 on a 0--255 scale), which again suggests that DPO fine-tuning changed the model little. The fine-tuned runs have more clips with visual artifacts (11\% vs.\ 6--7\%), but most come from two runs that develop a persistent haze or grid overlay.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\linewidth]{fig/appendix_success_seq.png}
+    \caption{A successful multi-step sequence (pretrained model, best of four, steps 5--10 of one held-out recording). Each panel is a frame from one step's clip, with the instruction summarized above it. The pepper quarter is laid on the board, sliced, and diced, and the bowl is brought in, filled with a spoonful of water, and set down. Each instruction is carried out, and the board, bowl, and surrounding objects stay consistent from step to step.}
+    \label{fig:appendix_success_seq}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\linewidth]{fig/appendix_failure_seq.png}
+    \caption{An unsuccessful multi-step sequence (DPO fine-tuned model, one clip per step, last frame of each shown step). The jelly-covered tortilla (step 12) disappears when it should be rolled (step 13), and a plain tortilla appears in its place (step 14). By step 20 the board is empty, so the floss-slicing steps that follow act on nothing. A paper pinwheel toy appears on the stove (step 24), and finished pinwheels appear on the board without any cut (step 30). Because each clip continues from the end of the previous one, the lost tortilla is never recovered.}
+    \label{fig:appendix_failure_seq}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\linewidth]{fig/appendix_bo4_vs_1.png}
+    \caption{One clip versus best of four at step 1, where both start from the same real input frame (pretrained model). The one-clip run is the first of the four candidates, so the comparison isolates the effect of selection. Top: ``Set the dark bottle onto the lower fridge shelf and release the fridge door.'' The single clip swings to a wide counter view with a fridge shelf hanging over the counter, while the selected clip keeps the real fridge door. Bottom: ``Pick up the yellow knife and cut the tofu block lengthwise into two long strips.'' The single clip cuts the block crosswise into chunks, while the selected clip makes two long strips. Scores are the overall scores used for selection.}
+    \label{fig:appendix_bo4_vs_1}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig/appendix_failures.png}
+    \caption{Examples of failure types. First row, object vanishes (DPO, best of four; ``put the cheddar bag back and carry the white mug out of the frame''): the shredded cheese leaves the mug between 5 and 8\,s and reappears as a pile in the fridge door bin. Second row, object count changes (DPO, best of four): the tofu block is cut into three strips instead of two (step 1), then into eight or nine pieces instead of six cubes (step 2), and nine cubes go into the pan (step 7). Third row, hand--object contact: the cutting board is set inside the pan instead of on the counter (DPO, best of four), the onion is cut on the laptop trackpad (pretrained, one clip), and the hand merges with a plastic bag (DPO, one clip). Fourth row, impossible state change (pretrained, one clip; ``set the blender jar on the base and blend the tomato into puree''): the jar fills with puree although the tomato chunks were never moved off the board. Last row, drift and accumulated error (pretrained, one clip): the video cuts to a different kitchen at step 11, three of the six cubes disappear, and the rest of the recipe is finished in the new kitchen.}
+    \label{fig:appendix_failures}
 \end{figure*}
