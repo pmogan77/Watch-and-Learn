@@ -1,0 +1,40 @@
+% Appendix: supporting figures.
+% Add \input{sec/appendix} right before \end{document} in main.tex (after the references).
+% Needs fig/appendix_pipeline.png, fig/appendix_scores.png, fig/appendix_best_of_k.png
+% and fig/appendix_frames_tofu.png in the project.
+% Numbers: held-out eval, 176 steps from 6 recordings; ± is the SD across the 6 per-recording means.
+
+\clearpage
+\appendix
+\section{Additional Figures}
+\label{sec:appendix}
+
+This appendix collects figures that support our results and the analysis in \cref{sec:why_dpo}. \Cref{fig:appendix_pipeline} summarizes the generation pipeline and the DPO fine-tuning loop. \Cref{fig:appendix_scores} breaks the held-out scores down by sub-score, \cref{fig:appendix_best_of_k} shows how the score changes with the number of candidate clips per step, and \cref{fig:appendix_frames} shows one generated step frame by frame.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig/appendix_pipeline.png}
+    \caption{Overview of our approach. Top: for each recipe step, LTX-2.5 generates four candidate clips conditioned on the last 33 frames of the video so far and the step instruction. The reward model scores each clip on visual quality, motion quality, and text alignment, and the highest-scoring clip is added to the video and conditions the next step. Bottom: for DPO fine-tuning, scored candidates from the 17 training recordings form 1,200 preference pairs whose scores differ by at least 0.3. Flow-DPO trains a LoRA adapter on LTX-2.5 for 200 updates, and the fine-tuned model replaces the pretrained one at test time on the six held-out recordings.}
+    \label{fig:appendix_pipeline}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.85\linewidth]{fig/appendix_scores.png}
+    \caption{Held-out scores of the pretrained and DPO fine-tuned models, overall and for each sub-score (the overall score is the sum of the three normalized sub-scores). Hatched bars: one clip per step with no selection (baseline). Solid bars: the best of four clips per step, chosen by the overall score. Bars show the mean over 176 steps from the six held-out recordings, and error bars show $\pm$ one standard deviation across the six per-recording means. The two models are within noise of each other, while best-of-four selection raises the overall score for both, mostly through text alignment.}
+    \label{fig:appendix_scores}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.6\linewidth]{fig/appendix_best_of_k.png}
+    \caption{Expected overall score when keeping the best of $k$ candidate clips per step, for $k = 1$ to $4$, averaged over every size-$k$ subset of the four candidates generated at each of the 176 held-out steps. Each extra sample helps, with diminishing returns, and the fine-tuned model stays slightly below the pretrained model at every $k$, by less than the standard deviation across recordings (0.49 to 0.66). All candidates at a step continue from the clip chosen by best-of-four selection at the previous step, so the $k = 1$ point differs from the separate one-clip baseline in \cref{fig:appendix_scores}, while the $k = 4$ point equals the best-of-four mean.}
+    \label{fig:appendix_best_of_k}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig/appendix_frames_tofu.png}
+    \caption{Before and after one held-out step: ``Pick up the yellow knife and cut the tofu block lengthwise into two long strips.'' Left: the last real input frame, the same for both rows. Middle and right: frames at 4\,s and at the end (8\,s) of the best-of-four clip from the pretrained model (top) and the DPO fine-tuned model (bottom). Both clips cut the block into strips, but neither is physically faithful: the strips are longer than the original block, the pretrained clip's knife blade bends, and the fine-tuned clip leaves more than the two strips asked for. Both models carry out the instruction and their clips look much alike, which matches our finding that DPO fine-tuning changed the model very little.}
+    \label{fig:appendix_frames}
+\end{figure*}
